@@ -25,7 +25,7 @@ export function drawAmbientFish(ctx, t, phaseId) {
       const y = s.y + Math.sin(t * 0.9 + i * 1.7) * 7 + (i % 2) * 16;
       const flip = Math.cos(t * 0.11 * s.speed / 6 + i * 2.1 + s.x) >= 0 ? 1 : -1;
       ctx.globalAlpha = 0.88;
-      drawFish(ctx, SPECIES[s.sp], x, y, 0.62, flip, t * 3 + i * 2);
+      drawFish(ctx, SPECIES[s.sp], x, y, 0.98, flip, t * 3 + i * 2);
       ctx.globalAlpha = 1;
     }
   }
@@ -135,6 +135,19 @@ export function drawScene(ctx, t, phase, shake = 0) {
     const sx = seeded(i + 90) * W, sy = SURFACE_Y + 6 + seeded(i + 95) * 26;
     if (Math.sin(t * 3 + i * 2.7) > 0.35) ctx.fillRect(sx, sy, 13, 2.4);
   }
+  // distant sailboat + channel buoys: a working harbour, depth in every frame
+  const bx2 = 980 + Math.sin(t*0.14)*36;
+  ctx.fillStyle = '#f4efe2'; ctx.beginPath(); ctx.moveTo(bx2,118); ctx.lineTo(bx2,168); ctx.lineTo(bx2+42,168); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(bx2-4,128); ctx.lineTo(bx2-4,168); ctx.lineTo(bx2-32,168); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#7a3b2e'; ctx.beginPath(); ctx.moveTo(bx2-38,170); ctx.lineTo(bx2+48,170); ctx.lineTo(bx2+34,182); ctx.lineTo(bx2-24,182); ctx.closePath(); ctx.fill();
+  [452,668,884,1112].forEach((ux,i)=>{ const bob=Math.sin(t*2.2+i*1.7)*3;
+    ctx.fillStyle = i%2?'#e84e35':'#f2c14e'; ctx.beginPath();
+    ctx.moveTo(ux-13,SURFACE_Y+bob); ctx.lineTo(ux+13,SURFACE_Y+bob); ctx.lineTo(ux+7,SURFACE_Y-20+bob); ctx.lineTo(ux-7,SURFACE_Y-20+bob); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#33424e'; ctx.fillRect(ux-2,SURFACE_Y-30+bob,4,11); });
+  // caustic shimmer bands under the surface
+  ctx.strokeStyle='rgba(190,245,255,0.20)'; ctx.lineWidth=3;
+  for(let i=0;i<9;i++){ ctx.beginPath();
+    for(let x=340;x<=1280;x+=40){ const y=246+i*21+Math.sin(x*0.03+t*2+i)*4; x===340?ctx.moveTo(x,y):ctx.lineTo(x,y);} ctx.stroke(); }
   drawPier(ctx, t);
   ctx.restore();
 }

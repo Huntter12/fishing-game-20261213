@@ -32,7 +32,19 @@ export function rollWeightKg(rng, sp) {
   const t = Math.pow(rng(), 0.72); // big ones are rarer than small ones
   return +(sp.kg[0] + (sp.kg[1] - sp.kg[0]) * t).toFixed(1);
 }
-export function shellsFor(sp, kg, creelBonus) {
+// Mrs. Brine's market board: one species is in demand each phase (+50% shells).
+export const MARKET = { dawn:'darter', morning:'carp', noon:'mackerel', afternoon:'ribbon', dusk:'lantern' };
+export function weightClass(sp, kg) {
+  if (sp.junk) return 'JUNK';
+  const f = (kg - sp.kg[0]) / Math.max(0.1, sp.kg[1] - sp.kg[0]);
+  return f > 0.82 ? 'TROPHY' : f > 0.55 ? 'LARGE' : f > 0.28 ? 'FAIR' : 'SMALL';
+}
+export function shellsFor(sp, kg, creelBonus, phaseId = '', perfect = false, combo = 0) {
   if (sp.junk) return 1;
-  return Math.max(2, Math.round(kg * sp.shellsPerKg) + (creelBonus ? 2 : 0));
+  let v = kg * sp.shellsPerKg;
+  if (MARKET[phaseId] === sp.id) v *= 1.5;               // market demand
+  if (weightClass(sp, kg) === 'TROPHY') v += 6;          // trophy bonus
+  if (perfect) v += 3;                                   // perfect strike
+  v += Math.min(5, combo);                               // hot-streak combo
+  return Math.max(2, Math.round(v) + (creelBonus ? 2 : 0));
 }

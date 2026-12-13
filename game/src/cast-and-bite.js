@@ -54,6 +54,7 @@ export function updateWaiting(G, dt) {
 // Strike judgement: inside the closing ring hooks the fish; outside spooks it.
 export function strike(G) {
   const f = G.bite.t / G.bite.window; // ring radius fraction, 1 -> 0
+  if (f >= 0.44 && f <= 0.66) return 'perfect';
   if (f >= 0.28 && f <= 0.92) return 'hooked';
   return f < 0.28 ? 'late' : 'early';
 }
@@ -114,9 +115,12 @@ export function drawBobberAndRing(ctx, G, t) {
     ctx.beginPath(); ctx.arc(b.x, y - 4, r, 0, 7); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.arc(b.x, y - 4, 26, 0, 7); ctx.stroke(); // the sweet ring
-    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 34px system-ui'; ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(10,26,38,0.9)'; ctx.lineWidth = 6;
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 46px system-ui'; ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(10,26,38,0.92)'; ctx.lineWidth = 8;
     const label = 'STRIKE!';
-    ctx.strokeText(label, b.x, y - 74); ctx.fillText(label, b.x, y - 74);
+ctx.strokeText(label, b.x, y - 86); ctx.fillText(label, b.x, y - 86);
+    ctx.font = 'bold 16px system-ui'; ctx.fillStyle = '#8ff0b3';
+    ctx.strokeText('gold zone = PERFECT +3 shells', b.x, y - 58);
+    ctx.fillText('gold zone = PERFECT +3 shells', b.x, y - 58);
   }
 }

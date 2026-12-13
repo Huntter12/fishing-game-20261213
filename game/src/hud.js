@@ -1,6 +1,6 @@
 // hud.js — top bar, bottom selectors, banners and overlays. Interface hugs the edges.
 import { SPOTS, GOAL_SHELLS, clockText, bitingNow } from './spots-and-times.js';
-import { BAITS } from './species-table.js';
+import { BAITS, SPECIES, MARKET } from './species-table.js';
 import { W, H } from './water-render.js';
 
 export function panel(ctx, x, y, w, h, fill = 'rgba(16,38,52,0.88)') {
@@ -16,18 +16,21 @@ export function drawTopBar(ctx, G) {
   ctx.fillStyle = 'rgba(13,34,48,0.92)'; ctx.fillRect(0, 0, W, 46);
   ctx.fillStyle = '#ffd166'; ctx.fillRect(0, 46, W, 3);
   text(ctx, 'SALT & LEDGER', 16, 30, 21, '#ffd166');
-  text(ctx, `${G.phase.name}  ${clockText(G.minutes)}`, 218, 30, 19);
-  // day progress: dawn to dusk in one strip
-  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.roundRect(398, 17, 150, 13, 6); ctx.fill();
+  text(ctx, `${G.phase.name} ${clockText(G.minutes)}`, 208, 30, 17);
   const dayFrac = Math.min(1, (G.minutes - 360) / (1170 - 360));
-  ctx.fillStyle = '#ffb35c'; ctx.beginPath(); ctx.roundRect(398, 17, Math.max(13, 150 * dayFrac), 13, 6); ctx.fill();
-  text(ctx, `EARNED ${G.earned} / ${GOAL_SHELLS} shells`, 566, 30, 19, G.earned >= GOAL_SHELLS ? '#8ff0b3' : '#fff7e0');
-  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.roundRect(566, 35, 218, 7, 3); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.roundRect(372, 36, 150, 6, 3); ctx.fill();
+  ctx.fillStyle = '#ffb35c'; ctx.beginPath(); ctx.roundRect(372, 36, Math.max(6, 150 * dayFrac), 6, 3); ctx.fill();
+  text(ctx, `EARNED ${G.earned}/${GOAL_SHELLS}`, 548, 30, 18, G.earned >= GOAL_SHELLS ? '#8ff0b3' : '#fff7e0');
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.roundRect(548, 35, 190, 7, 3); ctx.fill();
   ctx.fillStyle = '#ffd166'; ctx.beginPath();
-  ctx.roundRect(566, 35, Math.max(7, 218 * Math.min(1, G.earned / GOAL_SHELLS)), 7, 3); ctx.fill();
-  text(ctx, `PURSE ${G.purse}`, 806, 30, 19);
-  text(ctx, `CATCHES ${G.catches}`, 934, 30, 19, '#9fe8f2');
-  text(ctx, 'H help · S shop · L ledger', 1264, 30, 15, 'rgba(255,247,224,0.75)', 'right');
+  ctx.roundRect(548, 35, Math.max(7, 190 * Math.min(1, G.earned / GOAL_SHELLS)), 7, 3); ctx.fill();
+  text(ctx, `PURSE ${G.purse}`, 762, 30, 18);
+  text(ctx, `CATCHES ${G.catches}`, 876, 30, 18, '#9fe8f2');
+  const left = Math.max(0, GOAL_SHELLS - G.earned), minsLeft = Math.max(0, 1170 - G.minutes);
+  text(ctx, left > 0 ? `${left} TO FEE · ${Math.floor(minsLeft/60)}h${String(minsLeft%60).padStart(2,'0')} LEFT` : 'FEE PAID ✓',
+    372, 30, 14, left > 0 ? '#ffb35c' : '#8ff0b3');
+  const mkt = SPECIES[MARKET[G.phase.id]];
+  if (mkt) text(ctx, `MARKET ${mkt.name.split(' ').slice(-1)[0]} +50%${G.combo>1?` · COMBO x${G.combo}`:''}`, 1264, 30, 14, '#9fe8f2', 'right');
 }
 
 export const SPOT_BTN = i => ({ x: 14 + i * 158, y: 438, w: 150, h: 34 });
@@ -85,6 +88,8 @@ export function drawHelp(ctx) {
     'When the ring closes on the bobber: STRIKE with SPACE / click, inside the ring.',
     'Fight: HOLD to reel. When the fish flashes SURGE — EASE OFF or the line snaps.',
     'Spots, hours and bait change who bites. Glowworm at dusk wakes the trench.',
+    'Gold-zone PERFECT strike +3 shells · combo streaks pay · TROPHY fish +6.',
+    'Mrs. Brine\'s market board: one species pays +50% each phase of the day.',
     'S shop · L ledger · P pause · M mute · R new day',
   ];
   lines.forEach((l, i) => text(ctx, l, W / 2, 148 + i * 33, 17, '#fff7e0', 'center', i === 0));

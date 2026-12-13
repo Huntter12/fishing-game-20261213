@@ -17,33 +17,34 @@ function seedLedger(G, count) {
 export function applyShot(G, name) {
   G.shotFrozen = true;
   if (name === 'cover') {           // reel-fight climax, surge telegraphed
-    seedLedger(G, 9); G.minutes = 965; G.spot = 2; G.bait = 1;
+    seedLedger(G, 9); G.minutes = 965; G.spot = 2; G.bait = 1; G.combo = 4; G.perfects = 2;
     G.gear.line = true; G.purse = 31;
     G.mode = 'fight';
-    G.fight = { sp: SPECIES.mackerel, kg: 2.4, x: 838, y: 252, stamina: 34, tension: 78,
+    G.fight = { sp: SPECIES.mackerel, kg: 2.7, x: 852, y: 238, stamina: 34, tension: 78, perfect: true,
       dist: 0.6, surgeIn: 3, surgePhase: 'surge', surgeT: 0.55, vx: 0, flash: 0.8, reelClick: 0, creakT: 9 };
     G.hint = 'SURGE — ease off, then reel!';
     G.banner = null;
   } else if (name === 'bite') {     // cast preview + STRIKE ring over the kelp
-    seedLedger(G, 3); G.minutes = 555; G.spot = 1; G.bait = 1; G.aimX = 668;
+    seedLedger(G, 3); G.minutes = 555; G.spot = 1; G.bait = 1; G.aimX = 668; G.combo = 2;
     G.mode = 'bite';
     G.bobber = { x: 668, biteAt: 0, sp: SPECIES.ribbon, kg: 1.6, keen: true };
     G.bite = { t: 0.42, window: 1.05 };
     G.hint = 'STRIKE! Space / click inside the ring!';
-    G.risingFish = { sp: SPECIES.ribbon, x: 646, y: 268 };
+    G.risingFish = { sp: SPECIES.ribbon, x: 640, y: 282 };
   } else if (name === 'catch') {    // landed, counted, in the ledger
-    seedLedger(G, 6); G.minutes = 795; G.spot = 1; G.bait = 1;
-    const sp = SPECIES.darter;
-    G.ledger.push({ n: 7, id: sp.id, name: sp.name, kg: 1.6, shells: 10 });
-    G.catches = 7; G.earned += 10; G.purse += 10;
+    seedLedger(G, 6); G.minutes = 795; G.spot = 1; G.bait = 1; G.combo = 3;
+    const sp = SPECIES.carp;
+    G.ledger.push({ n: 7, id: sp.id, name: sp.name, kg: 3.2, shells: 24 });
+    G.catches = 7; G.earned += 24; G.purse += 24;
     G.mode = 'caught'; G.caughtT = 0.9;
-    G.caught = { sp, kg: 1.6, shells: 10, n: 7 };
+    G.caught = { sp, kg: 3.2, shells: 24, n: 7, cls: 'TROPHY', perfect: true };
     G.showLedger = true;
     G.hint = 'S shop · L ledger · cast again!';
   } else if (name === 'shop') {     // dusk at Mrs. Brine's stall
     seedLedger(G, 9); G.minutes = 1105; G.spot = 3; G.bait = 2;
-    G.gear.line = true; G.gear.rod = true; G.purse = 38;
-    G.mode = 'idle'; G.showShop = true; G.aimX = 1112;
+    G.gear.line = true; G.gear.rod = true; G.purse = 38; G.combo = 5;
+    G.mode = 'caught'; G.caughtT = 0.9; G.showShop = true; G.aimX = 1112;
+    G.caught = { sp: SPECIES.lantern, kg: 4.2, shells: 38, n: 9, cls: 'TROPHY' };
     G.hint = 'Dusk soon — one more cast?';
   }
 }

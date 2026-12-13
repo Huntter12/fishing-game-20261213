@@ -50,6 +50,9 @@ export function drawFish(ctx, sp, x, y, scale = 1, flip = 1, wag = 0, flash = 0)
     ctx.beginPath(); ctx.ellipse(L*0.05, -H*0.1, L*0.3, H*0.2, -0.2, 0, 7); ctx.fill(); }
   if (flash > 0) { ctx.fillStyle = `rgba(255,80,60,${flash * 0.55})`; ctx.fillRect(-L*0.7, -H, L*1.4, H*2); }
   ctx.restore();
+  ctx.strokeStyle='rgba(10,30,45,0.55)'; ctx.lineWidth=Math.max(1.6,2.2*scale);
+  ctx.beginPath(); ctx.moveTo(L*0.5,0); ctx.quadraticCurveTo(L*0.18,-H*0.58,-L*0.3,-H*0.3);
+  ctx.quadraticCurveTo(-L*0.5,0,-L*0.3,H*0.3); ctx.quadraticCurveTo(L*0.18,H*0.58,L*0.5,0); ctx.stroke();
   // dorsal + side fin
   ctx.fillStyle = sp.fin; ctx.beginPath();
   ctx.moveTo(L*0.12, -H*0.42); ctx.quadraticCurveTo(-L*0.05, -H*0.95, -L*0.28, -H*0.34); ctx.closePath(); ctx.fill();
@@ -76,7 +79,7 @@ export function drawFish(ctx, sp, x, y, scale = 1, flip = 1, wag = 0, flash = 0)
 // The kid in the coral raincoat. lean/rodBend sell the fight; returns the rod tip.
 export function drawAngler(ctx, t, lean = 0, rodBend = 0, reeling = false) {
   const x = ANGLER_X, deck = PIER_DECK_Y;
-  ctx.save(); ctx.translate(x, deck); ctx.rotate(lean * 0.05);
+  ctx.save(); ctx.translate(x, deck); ctx.scale(1.08,1.08); ctx.rotate(lean * 0.07);
   // boots + legs
   ctx.fillStyle = '#274b5c'; rr(ctx, -17, -44, 13, 40, 5); ctx.fill(); rr(ctx, 5, -44, 13, 40, 5); ctx.fill();
   ctx.fillStyle = '#f2c14e'; rr(ctx, -21, -9, 20, 9, 3); ctx.fill(); rr(ctx, 3, -9, 20, 9, 3); ctx.fill();
@@ -117,7 +120,7 @@ export function drawAngler(ctx, t, lean = 0, rodBend = 0, reeling = false) {
   ctx.fillStyle = '#33424e'; ctx.beginPath(); ctx.arc(grip.x - 2, grip.y + 13, 9, 0, 7); ctx.fill();
   ctx.fillStyle = '#cfd6db'; ctx.beginPath(); ctx.arc(grip.x - 2, grip.y + 13, 4, 0, 7); ctx.fill();
   ctx.restore();
-  return { x: x + tip.x, y: deck + tip.y };
+  return { x: x + tip.x * 1.08, y: deck + tip.y * 1.08 };
 }
 
 // The creel at the kid's feet, fuller with every counted catch.

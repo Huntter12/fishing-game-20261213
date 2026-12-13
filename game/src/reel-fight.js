@@ -3,6 +3,7 @@ import { SURFACE_Y, FLOOR_Y } from './water-render.js';
 import { drawFish } from './angler-render.js';
 import { bar, text } from './hud.js';
 import { sfx } from './audio.js';
+import { shellsFor, weightClass, MARKET } from './species-table.js';
 
 export function startFight(G) {
   const { sp, kg, x } = G.bobber;
@@ -66,34 +67,50 @@ export function drawFight(ctx, G, t) {
   const heat = f.tension / 100;
   ctx.strokeStyle = heat > 0.72 ? '#ff5a3c' : heat > 0.45 ? '#ffd166' : 'rgba(255,255,255,0.92)';
   ctx.lineWidth = 2 + heat * 1.6;
-  const leap = surging ? Math.sin(Math.min(1, f.surgeT / f.sp.surgeLen) * Math.PI) * 52 : 0;
+  const leap = surging ? Math.sin(Math.min(1, f.surgeT / f.sp.surgeLen) * Math.PI) * 96 : Math.sin(t*3.1)*7;
   const fy = f.y - leap;
   ctx.beginPath(); ctx.moveTo(G.rodTip.x, G.rodTip.y);
   const sag = 30 * (1 - heat);
   ctx.quadraticCurveTo((G.rodTip.x + f.x) / 2, (G.rodTip.y + fy) / 2 + sag, f.x - f.sp.len * 0.5, fy - 4);
   ctx.stroke();
-  if (leap > 6) { ctx.fillStyle = 'rgba(223,246,255,0.85)';
-    for (let i = 0; i < 7; i++) { ctx.beginPath();
-      ctx.arc(f.x - 40 + i * 14, SURFACE_Y + 2 - ((t * 90 + i * 17) % 26), 3.2, 0, 7); ctx.fill(); } }
-  drawFish(ctx, f.sp, f.x, fy, 1.12, -1, t * (surging ? 9 : 5), warning || surging ? 0.5 + f.flash * 0.5 : 0);
+  // splash crown + foam ring: the hero breaks the surface, huge
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(f.x, SURFACE_Y + 4, 150 + Math.sin(t*6)*14, 20, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(160,230,245,0.65)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(f.x, SURFACE_Y + 4, 196, 27, 0, 0, 7); ctx.stroke();
+  for (let i = 0; i < 26; i++) { const a = (i/26)*Math.PI, rr2 = 70 + ((i*37)%80);
+    ctx.fillStyle = 'rgba(235,250,255,0.95)'; ctx.beginPath();
+    ctx.arc(f.x + Math.cos(a)*rr2*1.5, SURFACE_Y - Math.sin(a)*(34+((i*53)%62)) - ((t*70+i*13)%18), 3+((i*7)%5), 0, 7); ctx.fill(); }
+  // hero halo so the fish reads against hills and sky
+  const halo = ctx.createRadialGradient(f.x, fy, 20, f.x, fy, 230);
+  halo.addColorStop(0,'rgba(255,240,190,0.42)'); halo.addColorStop(1,'rgba(255,240,190,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(f.x, fy, 230, 0, 7); ctx.fill();
+  drawFish(ctx, f.sp, f.x, fy, 2.0, -1, t * (surging ? 9 : 5), warning || surging ? 0.45 + f.flash * 0.5 : 0);
   // name + weight over the fish: what is on the line, readable at a glance
-  ctx.font = 'bold 19px system-ui'; ctx.textAlign = 'center';
-  ctx.strokeStyle = 'rgba(10,26,38,0.9)'; ctx.lineWidth = 5;
-  ctx.strokeText(`${f.sp.name} · ${f.kg} kg`, f.x, Math.max(74, fy - 62));
-  text(ctx, `${f.sp.name} · ${f.kg} kg`, f.x, Math.max(74, fy - 62), 19, '#fff7e0', 'center');
+  const stake = shellsFor(f.sp, f.kg, G.gear.creel, G.phase.id, !!f.perfect, G.combo||0);
+  const plate = `${f.sp.name} · ${f.kg} kg · ${weightClass(f.sp,f.kg)} · worth ${stake} shells${MARKET[G.phase.id]===f.sp.id?' · MARKET +50%':''}`;
+  ctx.font = 'bold 21px system-ui'; const pw = ctx.measureText(plate).width + 34;
+  ctx.fillStyle = 'rgba(10,26,38,0.88)'; ctx.beginPath();
+  ctx.roundRect(f.x - pw/2, fy + 78, pw, 36, 10); ctx.fill();
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, plate, f.x, fy + 103, 21, '#fff7e0', 'center');
   if (warning || surging) {
     const label = warning ? 'IT TENSES…' : 'SURGE — EASE OFF!';
-    ctx.font = 'bold 30px system-ui'; ctx.textAlign = 'center';
+    ctx.font = 'bold 42px system-ui'; ctx.textAlign = 'center';
     ctx.strokeStyle = 'rgba(10,26,38,0.92)'; ctx.lineWidth = 7;
-    ctx.strokeText(label, f.x, Math.max(108, fy - 96));
-    ctx.fillStyle = warning ? '#ffd166' : '#ff6b4a'; ctx.fillText(label, f.x, Math.max(108, fy - 96));
+    ctx.strokeText(label, f.x, Math.max(96, fy - 104));
+    ctx.fillStyle = warning ? '#ffd166' : '#ff6b4a'; ctx.fillText(label, f.x, Math.max(96, fy - 104));
   }
   // tension + stamina: the two numbers the fight is read by
-  const bx = Math.max(360, Math.min(880, f.x - 170));
-  bar(ctx, bx, 392, 340, 20, f.tension / 100,
+  const bx = Math.max(372, Math.min(545, f.x - 230)), bw = 460;
+  bar(ctx, bx, 396, bw, 26, f.tension / 100,
     f.tension > 72 ? '#ff5a3c' : f.tension > 45 ? '#ffb35c' : '#8ff0b3',
-    `LINE TENSION ${Math.round(f.tension)}${f.tension > 72 ? ' — NEAR SNAPPING!' : ''}`,
+    `LINE TENSION ${Math.round(f.tension)}%`,
     f.tension > 72 ? '#fff' : '#12351f');
-  bar(ctx, bx, 362, 340, 18, f.stamina / 100, '#57c7c2',
-    `FISH STAMINA ${Math.round(f.stamina)}`, '#0b3542');
+  // danger zone hatch on the last 28% of the tension bar
+  ctx.fillStyle = 'rgba(255,60,40,0.55)'; ctx.fillRect(bx + bw*0.72, 396, bw*0.28, 26);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('SNAP ZONE', bx + bw*0.86, 413);
+  bar(ctx, bx, 362, bw, 24, f.stamina / 100, '#57c7c2',
+    `FISH STAMINA ${Math.round(f.stamina)}% · distance to pier ${Math.round(f.dist*100)}%`, '#0b3542');
 }
