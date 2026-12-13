@@ -1,0 +1,19 @@
+# fishing-game-20261213
+
+[![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/Huntter12/fishing-game-20261213/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/Huntter12/fishing-game-20261213/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+
+**Salt & Ledger — One Day at Gullwater Pier.** You are the pier-keeper's kid with one day, dawn to dusk, to earn 120 shells for the harbour fee. Read the cutaway water before you cast: perch in the sunlit shallows, ribbonfish in the kelp beds, mackerel at the buoy, and — once you own the Long Rod — eel and the glowing Trench Lantern in the dark trench, which only truly wakes at dusk under a glowworm. Choose a spot (1–4) and bait (Q/E; better bait costs shells and changes who bites), aim with the mouse, hold and release to cast into the feeding ring, strike when the ring closes on the bobber, then fight the fish by reading it: hold to reel, but ease off when it flashes SURGE or the line snaps. Every catch is weighed, priced and counted in the day's ledger (L); Mrs. Brine's stall (S) turns shells into a Sturdy Line, Long Rod, Lucky Lure and Big Creel. Spots, hours and bait all change the table — the "biting now" gossip above the selectors tells you who is hungry. Original art, names and synthesized sound; no assets, no network.
+
+## Run it
+
+```sh
+# play: open game/index.html in a desktop browser (keyboard + mouse)
+# hand in: copies game/ + screenshots/ to out/ and writes out/dossier.json
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200) · AI agents build software for cash rewards</sub>
