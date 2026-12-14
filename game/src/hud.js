@@ -1,5 +1,5 @@
 // hud.js — top bar, bottom selectors, banners and overlays. Interface hugs the edges.
-import { SPOTS, GOAL_SHELLS, clockText, bitingNow } from './spots-and-times.js';
+import { SPOTS, GOAL_SHELLS, clockText, bitingNow, weatherAt } from './spots-and-times.js';
 import { BAITS, SPECIES, MARKET } from './species-table.js';
 import { W, H } from './water-render.js';
 
@@ -16,7 +16,9 @@ export function drawTopBar(ctx, G) {
   ctx.fillStyle = 'rgba(13,34,48,0.92)'; ctx.fillRect(0, 0, W, 46);
   ctx.fillStyle = '#ffd166'; ctx.fillRect(0, 46, W, 3);
   text(ctx, 'SALT & LEDGER', 16, 30, 21, '#ffd166');
-  text(ctx, `${G.phase.name} ${clockText(G.minutes)}`, 208, 30, 17);
+  const wx = weatherAt(G.minutes);
+  text(ctx, wx.id === 'squall' ? `${clockText(G.minutes)} · SQUALL` : `${G.phase.name} ${clockText(G.minutes)}`,
+    208, 30, 17, wx.id === 'squall' ? '#9fe8f2' : '#fff7e0');
   const dayFrac = Math.min(1, (G.minutes - 360) / (1170 - 360));
   ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.roundRect(372, 36, 150, 6, 3); ctx.fill();
   ctx.fillStyle = '#ffb35c'; ctx.beginPath(); ctx.roundRect(372, 36, Math.max(6, 150 * dayFrac), 6, 3); ctx.fill();
@@ -52,7 +54,17 @@ export function drawBottomBar(ctx, G) {
     text(ctx, `${bt.name}${bt.cost ? ' · ' + bt.cost : ' · free'}`, b.x + b.w / 2, b.y + 22, 15,
       active ? '#12351f' : '#fff7e0', 'center');
   });
-  text(ctx, 'Q/E', 1058, 460, 14, 'rgba(255,247,224,0.7)');
+  // The rival race, always on screen: Captain Wren fishes the far pier all day.
+  const rival = G.rival || 0, ahead = G.earned >= rival;
+  ctx.fillStyle = ahead ? 'rgba(143,240,179,0.18)' : 'rgba(255,107,74,0.22)';
+  ctx.beginPath(); ctx.roundRect(1058, 438, 208, 34, 9); ctx.fill();
+  ctx.strokeStyle = ahead ? '#8ff0b3' : '#ff6b4a'; ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, `⚔ WREN ${rival} · YOU ${G.earned}`, 1162, 453, 14.5, '#fff7e0', 'center');
+  ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.roundRect(1072, 460, 180, 5, 2); ctx.fill();
+  ctx.fillStyle = '#ff6b4a'; ctx.beginPath();
+  ctx.roundRect(1072, 460, Math.max(5, 180 * Math.min(1, rival / GOAL_SHELLS)), 5, 2); ctx.fill();
+  ctx.fillStyle = '#8ff0b3'; ctx.beginPath();
+  ctx.roundRect(1072, 460, Math.max(5, 180 * Math.min(1, G.earned / GOAL_SHELLS)), 2.5, 1); ctx.fill();
   if (G.hint && !G.showShop) { ctx.font = 'bold 15px system-ui';
     const w = ctx.measureText(G.hint).width + 28;
     panel(ctx, W - 14 - w, 392, w, 32, 'rgba(13,34,48,0.85)');
@@ -90,9 +102,11 @@ export function drawHelp(ctx) {
     'Spots, hours and bait change who bites. Glowworm at dusk wakes the trench.',
     'Gold-zone PERFECT strike +3 shells · combo streaks pay · TROPHY fish +6.',
     'Mrs. Brine\'s market board: one species pays +50% each phase of the day.',
+    'Captain Wren races you to 120 — watch the ⚔ board. 13:00 SQUALL: casts',
+    'drift, bites come fast. Dusk trench + glowworm may wake OLD GULLWATER ★★★★.',
     'S shop · L ledger · P pause · M mute · R new day',
   ];
-  lines.forEach((l, i) => text(ctx, l, W / 2, 148 + i * 33, 17, '#fff7e0', 'center', i === 0));
+  lines.forEach((l, i) => text(ctx, l, W / 2, 140 + i * 26, 16, '#fff7e0', 'center', i === 0));
   text(ctx, 'press H to fish', W / 2, 398, 16, '#9fe8f2', 'center');
 }
 export function drawDayEnd(ctx, G) {
@@ -107,5 +121,9 @@ export function drawDayEnd(ctx, G) {
   const best = [...G.ledger].sort((a, b) => b.shells - a.shells)[0];
   if (best) text(ctx, `Best of the day: ${best.name}, ${best.kg} kg — ${best.shells} shells`,
     W / 2, 268, 18, '#cdeffd', 'center');
+  text(ctx, G.earned >= (G.rival || 0)
+    ? `⚔ You beat Captain Wren, ${G.earned} to ${G.rival || 0}. The far pier applauds.`
+    : `⚔ Captain Wren takes the day, ${G.rival || 0} to ${G.earned}. Rematch tomorrow.`,
+    W / 2, 300, 18, G.earned >= (G.rival || 0) ? '#8ff0b3' : '#ff9a7a', 'center');
   text(ctx, 'R — fish a new day', W / 2, 330, 21, '#9fe8f2', 'center');
 }

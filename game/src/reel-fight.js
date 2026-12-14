@@ -3,13 +3,14 @@ import { SURFACE_Y, FLOOR_Y } from './water-render.js';
 import { drawFish } from './angler-render.js';
 import { bar, text } from './hud.js';
 import { sfx } from './audio.js';
-import { shellsFor, weightClass, MARKET } from './species-table.js';
+import { shellsFor, weightClass, MARKET, rarityOf, RARITY } from './species-table.js';
 
 export function startFight(G) {
   const { sp, kg, x } = G.bobber;
   G.fight = {
     sp, kg, x, y: SURFACE_Y + 46 + sp.depth * 150,
-    stamina: 100, tension: 18, dist: Math.max(0.25, (x - 330) / 900),
+    stamina: sp.legend ? 145 : 100, maxStamina: sp.legend ? 145 : 100,
+    tension: 18, dist: Math.max(0.25, (x - 330) / 900),
     surgeIn: 1.6 + G.rng() * 1.6, surgePhase: 'calm', surgeT: 0, // calm -> warn -> surge
     vx: 0, flash: 0, reelClick: 0, creakT: 0,
   };
@@ -44,7 +45,7 @@ export function updateFight(G, dt, holding, spawnParticles) {
     f.dist += dt * (surging ? 0.075 : 0.02) * sp.fight;
   }
   if (surging && !holding) f.tension += dt * 9 * sp.fight * lineFactor; // it still pulls
-  f.stamina = Math.max(0, Math.min(100, f.stamina));
+  f.stamina = Math.max(0, Math.min(f.maxStamina || 100, f.stamina));
   f.tension = Math.max(0, f.tension);
   f.dist = Math.max(0, Math.min(1, f.dist));
   f.flash = Math.max(0, f.flash - dt * 1.6);
@@ -85,15 +86,24 @@ export function drawFight(ctx, G, t) {
   const halo = ctx.createRadialGradient(f.x, fy, 20, f.x, fy, 230);
   halo.addColorStop(0,'rgba(255,240,190,0.42)'); halo.addColorStop(1,'rgba(255,240,190,0)');
   ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(f.x, fy, 230, 0, 7); ctx.fill();
-  drawFish(ctx, f.sp, f.x, fy, 2.0, -1, t * (surging ? 9 : 5), warning || surging ? 0.45 + f.flash * 0.5 : 0);
+  const rarity = rarityOf(f.sp, f.kg), rar = RARITY[rarity];
+  if (rarity === 'EPIC' || rarity === 'LEGENDARY') { // rarity aura: rays behind the hero
+    ctx.save(); ctx.translate(f.x, fy); ctx.rotate(t * 0.35);
+    ctx.fillStyle = rarity === 'LEGENDARY' ? 'rgba(255,209,102,0.20)' : 'rgba(201,154,255,0.18)';
+    for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(265, -26); ctx.lineTo(265, 26); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  drawFish(ctx, f.sp, f.x, fy, f.sp.legend ? 2.15 : 2.45, -1, t * (surging ? 9 : 5), warning || surging ? 0.45 + f.flash * 0.5 : 0);
   // name + weight over the fish: what is on the line, readable at a glance
   const stake = shellsFor(f.sp, f.kg, G.gear.creel, G.phase.id, !!f.perfect, G.combo||0);
-  const plate = `${f.sp.name} · ${f.kg} kg · ${weightClass(f.sp,f.kg)} · worth ${stake} shells${MARKET[G.phase.id]===f.sp.id?' · MARKET +50%':''}`;
+  const plate = `${rar.stars} ${rarity} · ${f.sp.name} · ${f.kg} kg · worth ${stake} shells${MARKET[G.phase.id]===f.sp.id?' · MARKET +50%':''}`;
   ctx.font = 'bold 21px system-ui'; const pw = ctx.measureText(plate).width + 34;
-  ctx.fillStyle = 'rgba(10,26,38,0.88)'; ctx.beginPath();
-  ctx.roundRect(f.x - pw/2, fy + 78, pw, 36, 10); ctx.fill();
-  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, plate, f.x, fy + 103, 21, '#fff7e0', 'center');
+  const plateX = Math.max(pw/2 + 8, Math.min(1272 - pw/2, f.x));
+  ctx.fillStyle = 'rgba(10,26,38,0.9)'; ctx.beginPath();
+  ctx.roundRect(plateX - pw/2, fy + 86, pw, 36, 10); ctx.fill();
+  ctx.strokeStyle = rar.color; ctx.lineWidth = 2.5; ctx.stroke();
+  text(ctx, plate, plateX, fy + 111, 21, '#fff7e0', 'center');
   if (warning || surging) {
     const label = warning ? 'IT TENSES…' : 'SURGE — EASE OFF!';
     ctx.font = 'bold 42px system-ui'; ctx.textAlign = 'center';
@@ -111,6 +121,6 @@ export function drawFight(ctx, G, t) {
   ctx.fillStyle = 'rgba(255,60,40,0.55)'; ctx.fillRect(bx + bw*0.72, 396, bw*0.28, 26);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
   ctx.fillText('SNAP ZONE', bx + bw*0.86, 413);
-  bar(ctx, bx, 362, bw, 24, f.stamina / 100, '#57c7c2',
-    `FISH STAMINA ${Math.round(f.stamina)}% · distance to pier ${Math.round(f.dist*100)}%`, '#0b3542');
+  bar(ctx, bx, 362, bw, 24, f.stamina / (f.maxStamina || 100), '#57c7c2',
+    `FISH STAMINA ${Math.round(f.stamina / (f.maxStamina || 100) * 100)}% · distance to pier ${Math.round(f.dist*100)}%`, '#0b3542');
 }

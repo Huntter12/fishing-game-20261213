@@ -1,6 +1,6 @@
 // main.js — Salt & Ledger: one day at Gullwater Pier. State, input and the frame loop.
-import { SPOTS, DAY_START, DAY_END, GOAL_SHELLS, phaseAt } from './spots-and-times.js';
-import { BAITS, shellsFor, weightClass } from './species-table.js';
+import { SPOTS, DAY_START, DAY_END, GOAL_SHELLS, phaseAt, weatherAt } from './spots-and-times.js';
+import { BAITS, shellsFor, weightClass, rarityOf, RARITY } from './species-table.js';
 import { drawScene, drawAmbientFish, W, H, SURFACE_Y } from './water-render.js';
 import { drawAngler, drawCreel, drawFish, ANGLER_X, PIER_DECK_Y } from './angler-render.js';
 import { drawTopBar, drawBottomBar, drawBitingNow, drawBanner, drawHelp, drawDayEnd, SPOT_BTN, BAIT_BTN, text } from './hud.js';
@@ -34,6 +34,7 @@ function newDay() {
     hint: 'Aim, then hold SPACE / mouse and release to cast',
     rng: mulberry(params.has('seed') ? +params.get('seed') : (Math.random() * 1e9) | 0),
     shotFrozen: false, risingFish: null, casts: 0, snaps: 0, spooks: 0, combo: 0, perfects: 0, bestKg: 0,
+    rival: 0, // Captain Wren, fishing the far pier: earns on every cast you spend
   });
   G.phase = phaseAt(G.minutes);
 }
@@ -61,7 +62,8 @@ function pressAction() {
   else if (G.mode === 'bite') {
     const verdict = strike(G);
     if (verdict === 'hooked' || verdict === 'perfect') { G.purse -= BAITS[G.bait].cost; startFight(G);
-      if (verdict === 'perfect') { G.perfects++; G.fight.perfect = true; G.fight.stamina = 78;
+      if (verdict === 'perfect') { G.perfects++; G.fight.perfect = true;
+        G.fight.stamina = Math.round((G.fight.maxStamina || 100) * 0.78);
         say('PERFECT STRIKE!', 'Gold zone — +3 shells and the fish starts winded.', '#ffd166'); } }
     else {
       G.spooks++; G.combo = 0; sfx.spook();
@@ -72,7 +74,9 @@ function pressAction() {
   }
 }
 function releaseAction() {
-  if (G.mode === 'charging') { G.casts++; releaseCast(G, tNow); }
+  if (G.mode === 'charging') { G.casts++;
+    G.rival += 5 + Math.floor(G.rng() * 6); // Wren lands one while you cast
+    releaseCast(G, tNow); }
 }
 function endCast() {
   G.mode = 'idle'; G.bobber = null; G.bite = null; G.fight = null;
@@ -85,8 +89,10 @@ function landFish() {
   const shells = shellsFor(sp, kg, G.gear.creel, G.phase.id, !!G.fight.perfect, G.combo);
   G.combo = sp.junk ? 0 : G.combo + 1; G.bestKg = Math.max(G.bestKg, kg);
   G.catches++; G.earned += shells; G.purse += shells;
-  G.ledger.push({ n: G.catches, id: sp.id, name: sp.name, kg, shells });
-  G.caught = { sp, kg, shells, n: G.catches, cls: weightClass(sp, kg), perfect: !!G.fight.perfect }; G.caughtT = 0; G.mode = 'caught';
+  const rarity = rarityOf(sp, kg);
+  G.ledger.push({ n: G.catches, id: sp.id, name: sp.name, kg, shells, rarity });
+  G.caught = { sp, kg, shells, n: G.catches, cls: weightClass(sp, kg), rarity, perfect: !!G.fight.perfect };
+  G.caughtT = 0; G.mode = 'caught';
   spawnParticles(ANGLER_X + 70, PIER_DECK_Y - 60, 26, '#ffd166');
   sfx.catchJingle(!!sp.glow); sfx.coin();
   status.textContent = `Caught ${sp.name}, ${kg} kg, ${shells} shells. Catch ${G.catches} counted.`;
@@ -180,7 +186,7 @@ function update(dt) {
 // ---- draw ----
 function draw(t) {
   ctx.clearRect(0, 0, W, H);
-  drawScene(ctx, t, G.phase, G.shake);
+  drawScene(ctx, t, G.phase, G.shake, weatherAt(G.minutes));
   drawAmbientFish(ctx, t, G.phase.id);
   if (G.risingFish) drawFish(ctx, G.risingFish.sp, G.risingFish.x, G.risingFish.y, 2.05, 1, t * 6);
   if (G.mode === 'waiting' && G.bobber) { // the interested fish, rising to the bobber
@@ -207,9 +213,18 @@ function draw(t) {
     const halo2 = ctx.createRadialGradient(hx, hy, 16, hx, hy, 200);
     halo2.addColorStop(0,'rgba(255,240,190,0.45)'); halo2.addColorStop(1,'rgba(255,240,190,0)');
     ctx.fillStyle = halo2; ctx.beginPath(); ctx.arc(hx, hy, 200, 0, 7); ctx.fill();
-    drawFish(ctx, c.sp, hx, hy, G.showShop ? 1.5 : 2.0, 1, t * 7);
-    if (!G.showShop) drawBanner(ctx, `+${c.kg}kg ${c.sp.name} · #${c.n}${c.cls==='TROPHY'?' · TROPHY!':' counted'}`,
-      `${c.shells} shells into the ledger · day total ${G.earned} / ${GOAL_SHELLS}${G.combo>1?` · combo x${G.combo}`:''}`, '#8ff0b3',
+    if (c.rarity === 'EPIC' || c.rarity === 'LEGENDARY') {
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(t * 0.4);
+      ctx.fillStyle = c.rarity === 'LEGENDARY' ? 'rgba(255,209,102,0.22)' : 'rgba(201,154,255,0.2)';
+      for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(250, -24); ctx.lineTo(250, 24); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    drawFish(ctx, c.sp, hx, hy, G.showShop ? 1.5 : c.sp.legend ? 2.0 : 2.35, 1, t * 7);
+    if (!G.showShop) drawBanner(ctx,
+      `${RARITY[c.rarity || 'COMMON'].stars} ${c.rarity || ''} +${c.kg}kg ${c.sp.name} · #${c.n}`,
+      `${c.shells} shells · total ${G.earned}/${GOAL_SHELLS} · ⚔ Wren ${G.rival || 0}${G.combo>1?` · combo x${G.combo}`:''}`,
+      RARITY[c.rarity || 'COMMON'].color,
       G.showLedger ? 348 : W / 2, G.showLedger ? 560 : 660);
   } else if (G.banner && G.bannerT > 0) drawBanner(ctx, G.banner.title, G.banner.sub, G.banner.color);
   for (const p of G.particles) { ctx.globalAlpha = Math.max(0, p.life * 1.6);

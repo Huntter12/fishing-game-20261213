@@ -48,7 +48,14 @@ export function drawFish(ctx, sp, x, y, scale = 1, flip = 1, wag = 0, flash = 0)
     ctx.fillRect(-L*0.5, -H*0.12, L, H*0.24); }
   if (sp.shape === 'darter') { ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.beginPath(); ctx.ellipse(L*0.05, -H*0.1, L*0.3, H*0.2, -0.2, 0, 7); ctx.fill(); }
-  if (flash > 0) { ctx.fillStyle = `rgba(255,80,60,${flash * 0.55})`; ctx.fillRect(-L*0.7, -H, L*1.4, H*2); }
+  // scale rows + a wet highlight along the back: a fish, not a flat pictogram
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = Math.max(1, 1.4 * scale);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) {
+    ctx.beginPath(); ctx.arc(L*0.3 - i*L*0.12 + (r%2)*L*0.05, -H*0.26 + r*H*0.26, L*0.055, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke(); }
+  const sheen = ctx.createLinearGradient(0, -H/2, 0, H*0.1);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.5)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen; ctx.fillRect(-L*0.55, -H*0.6, L*1.1, H*0.75);
+  if (flash > 0) { ctx.fillStyle = `rgba(255,90,60,${flash * 0.22})`; ctx.fillRect(-L*0.7, -H, L*1.4, H*2); }
   ctx.restore();
   ctx.strokeStyle='rgba(10,30,45,0.55)'; ctx.lineWidth=Math.max(1.6,2.2*scale);
   ctx.beginPath(); ctx.moveTo(L*0.5,0); ctx.quadraticCurveTo(L*0.18,-H*0.58,-L*0.3,-H*0.3);
@@ -60,8 +67,19 @@ export function drawFish(ctx, sp, x, y, scale = 1, flip = 1, wag = 0, flash = 0)
   // gill + eye + mouth
   ctx.strokeStyle = 'rgba(15,35,50,0.4)'; ctx.lineWidth = 2.4 * scale;
   ctx.beginPath(); ctx.arc(L*0.26, 0, H*0.42, -1.1, 1.1); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(L*0.36, -H*0.14, H*0.17, 0, 7); ctx.fill();
-  ctx.fillStyle = '#12222e'; ctx.beginPath(); ctx.arc(L*0.39, -H*0.14, H*0.09, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(L*0.36, -H*0.14, H*0.115, 0, 7); ctx.fill();
+  ctx.fillStyle = '#12222e'; ctx.beginPath(); ctx.arc(L*0.385, -H*0.14, H*0.062, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(L*0.4, -H*0.18, H*0.022, 0, 7); ctx.fill();
+  if (sp.legend) { // Old Gullwater: elder whiskers and a crown fin, unmistakable
+    ctx.strokeStyle = '#fff0bc'; ctx.lineWidth = 3 * scale; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(L*0.46, H*0.05);
+    ctx.quadraticCurveTo(L*0.66, H*0.3, L*0.6, H*0.62); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(L*0.44, H*0.12);
+    ctx.quadraticCurveTo(L*0.6, H*0.42, L*0.48, H*0.7); ctx.stroke();
+    ctx.fillStyle = '#c47b16'; ctx.beginPath();
+    ctx.moveTo(L*0.3, -H*0.44); ctx.lineTo(L*0.2, -H*0.92); ctx.lineTo(L*0.08, -H*0.52);
+    ctx.lineTo(-L*0.04, -H*0.98); ctx.lineTo(-L*0.14, -H*0.48); ctx.closePath(); ctx.fill();
+  }
   ctx.strokeStyle = 'rgba(15,35,50,0.65)'; ctx.beginPath();
   ctx.arc(L*0.47, H*0.08, H*0.13, 0.4, 2.2); ctx.stroke();
   if (sp.glow) { // the lantern's own lamp, on a stalk

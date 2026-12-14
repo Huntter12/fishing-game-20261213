@@ -1,5 +1,5 @@
 // cast-and-bite.js — aim, power, the bobber, and the shrinking STRIKE ring.
-import { SPOTS, biteWeights, CAST_MINUTES } from './spots-and-times.js';
+import { SPOTS, biteWeights, CAST_MINUTES, weatherAt } from './spots-and-times.js';
 import { BAITS, rollSpecies, rollWeightKg } from './species-table.js';
 import { SURFACE_Y } from './water-render.js';
 import { sfx } from './audio.js';
@@ -20,7 +20,8 @@ export function releaseCast(G, t) {
   const s = SPOTS[G.spot];
   const aimOff = Math.max(-s.spread, Math.min(s.spread, G.aimX - s.x));
   const powerOff = (G.power - 0.62) * s.spread * 1.5 * (G.gear.rod ? 0.62 : 1);
-  const landX = Math.max(372, Math.min(1246, s.x + aimOff * 0.55 + powerOff));
+  const wx = weatherAt(G.minutes);
+  const landX = Math.max(372, Math.min(1246, s.x + aimOff * 0.55 + powerOff + wx.drift));
   const ring = feedingRing(G, t);
   G.cast = { fromX: G.rodTip.x, fromY: G.rodTip.y, landX, t: 0, dur: 0.72,
              keen: Math.abs(landX - ring.x) < ring.r };
@@ -34,7 +35,7 @@ export function updateCast(G, dt, spawnParticles) {
   c.y = c.fromY + (SURFACE_Y - c.fromY) * f - Math.sin(f * Math.PI) * 150;
   if (f >= 1) {
     G.mode = 'waiting';
-    const wait = (c.keen ? 1.1 : 2.2) + G.rng() * (c.keen ? 1.6 : 3.0);
+    const wait = ((c.keen ? 1.1 : 2.2) + G.rng() * (c.keen ? 1.6 : 3.0)) * weatherAt(G.minutes).biteMul;
     const sp = rollSpecies(G.rng, biteWeights(SPOTS[G.spot].id, G.phase.id, BAITS[G.bait].id));
     G.bobber = { x: c.landX, biteAt: wait, sp, kg: rollWeightKg(G.rng, sp), keen: c.keen };
     spawnParticles(c.landX, SURFACE_Y, 16, '#dff6ff');

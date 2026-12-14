@@ -2,7 +2,7 @@
 import { panel, text } from './hud.js';
 import { GOAL_SHELLS } from './spots-and-times.js';
 import { drawFish } from './angler-render.js';
-import { SPECIES } from './species-table.js';
+import { SPECIES, RARITY, rarityOf, MARKET } from './species-table.js';
 
 export const GEAR = [
   { id:'line',  name:'Sturdy Line', price:18, blurb:'tension climbs 40% slower — surges forgive' },
@@ -26,7 +26,8 @@ export function drawLedger(ctx, G, x = 712, y = 58, w = 500, rows = 7) {
     const ry = y + 76 + i * 30;
     text(ctx, `#${e.n}`, x + 20, ry, 16, '#7a6248');
     drawFish(ctx, SPECIES[e.id], x + 78, ry - 6, 0.32, 1, i * 2);
-    text(ctx, e.name, x + 116, ry, 15, '#3a2a18');
+    const rar = RARITY[e.rarity || rarityOf(SPECIES[e.id], e.kg)];
+    text(ctx, `${e.name} ${rar.stars}`, x + 116, ry, 15, '#3a2a18');
     text(ctx, `${e.kg} kg`, x + w - 104, ry, 15, '#7a6248', 'right');
     text(ctx, `${e.shells} shells`, x + w - 16, ry, 15, '#2e7d46', 'right');
   });
@@ -42,6 +43,9 @@ export function drawShop(ctx, G) {
   panel(ctx, 792, 58, 452, 352, 'rgba(13,34,48,0.96)');
   text(ctx, "MRS. BRINE'S STALL", 1018, 94, 23, '#ffd166', 'center');
   text(ctx, `purse ${G.purse} shells · click or press 5–8`, 1018, 120, 15, '#cdeffd', 'center');
+  const mkt = SPECIES[MARKET[G.phase.id]];
+  if (mkt) text(ctx, `MARKET BOARD: ${mkt.name} +50% · ⚔ Wren ${G.rival || 0} / ${GOAL_SHELLS}`,
+    1018, 398, 14, '#ffd166', 'center');
   GEAR.forEach((g, i) => {
     const b = { x: 812, y: 134 + i * 64, w: 412, h: 56 };
     const owned = G.gear[g.id], afford = G.purse >= g.price;
@@ -53,7 +57,7 @@ export function drawShop(ctx, G) {
     text(ctx, owned ? 'OWNED' : `${g.price} shells`, b.x + b.w - 16, b.y + 35, 18,
       owned ? '#8ff0b3' : afford ? '#ffd166' : '#ff9a7a', 'right');
   });
-  text(ctx, 'S / Esc — back to the water', 1018, 398, 15, '#9fe8f2', 'center');
+  text(ctx, 'S/Esc', 1232, 120, 13, '#9fe8f2', 'right');
 }
 export function shopButtonAt(mx, my) {
   for (let i = 0; i < GEAR.length; i++) {

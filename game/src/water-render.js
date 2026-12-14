@@ -8,30 +8,31 @@ function seeded(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return 
 
 // Ambient fish the player reads before casting: fixed schools, drifting with time.
 const SCHOOLS = [
-  { sp:'perch',    n:4, x:430,  y:262, spread:120, speed:9 },
-  { sp:'darter',   n:3, x:560,  y:292, spread:110, speed:14 },
-  { sp:'ribbon',   n:3, x:680,  y:338, spread:100, speed:7 },
+  { sp:'perch',    n:3, x:430,  y:262, spread:120, speed:9 },
+  { sp:'darter',   n:2, x:560,  y:292, spread:110, speed:14 },
+  { sp:'ribbon',   n:2, x:680,  y:338, spread:100, speed:7 },
   { sp:'carp',     n:2, x:800,  y:318, spread:130, speed:6 },
-  { sp:'mackerel', n:3, x:900,  y:278, spread:120, speed:16 },
-  { sp:'eel',      n:2, x:1060, y:382, spread:90,  speed:5 },
+  { sp:'mackerel', n:2, x:900,  y:278, spread:120, speed:16 },
+  { sp:'eel',      n:1, x:1060, y:382, spread:90,  speed:5 },
   { sp:'lantern',  n:1, x:1150, y:398, spread:40,  speed:4 },
+  { sp:'gullwater',n:1, x:1120, y:368, spread:60,  speed:3 }, // the legend's shadow, dusk only
 ];
 export function drawAmbientFish(ctx, t, phaseId) {
   for (const s of SCHOOLS) {
-    if (s.sp === 'lantern' && phaseId !== 'dusk') continue;
+    if ((s.sp === 'lantern' || s.sp === 'gullwater') && phaseId !== 'dusk') continue;
     for (let i = 0; i < s.n; i++) {
       const drift = Math.sin(t * 0.11 * s.speed / 6 + i * 2.1 + s.x) * s.spread * 0.5;
       const x = s.x + drift + (i - s.n / 2) * 46;
       const y = s.y + Math.sin(t * 0.9 + i * 1.7) * 7 + (i % 2) * 16;
       const flip = Math.cos(t * 0.11 * s.speed / 6 + i * 2.1 + s.x) >= 0 ? 1 : -1;
-      ctx.globalAlpha = 0.88;
-      drawFish(ctx, SPECIES[s.sp], x, y, 0.98, flip, t * 3 + i * 2);
+      ctx.globalAlpha = s.sp === 'gullwater' ? 0.5 : 0.72;
+      drawFish(ctx, SPECIES[s.sp], x, y, s.sp === 'gullwater' ? 0.85 : 0.7, flip, t * 3 + i * 2);
       ctx.globalAlpha = 1;
     }
   }
 }
 
-export function drawScene(ctx, t, phase, shake = 0) {
+export function drawScene(ctx, t, phase, shake = 0, weather = null) {
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   // sky + sun travelling the day arc
@@ -149,6 +150,18 @@ export function drawScene(ctx, t, phase, shake = 0) {
   for(let i=0;i<9;i++){ ctx.beginPath();
     for(let x=340;x<=1280;x+=40){ const y=246+i*21+Math.sin(x*0.03+t*2+i)*4; x===340?ctx.moveTo(x,y):ctx.lineTo(x,y);} ctx.stroke(); }
   drawPier(ctx, t);
+  if (weather && weather.id === 'squall') { // rain slanting with the wind, whitecaps up
+    ctx.fillStyle = 'rgba(38,64,92,0.28)'; ctx.fillRect(0, 40, W, SURFACE_Y - 40);
+    ctx.strokeStyle = 'rgba(220,242,255,0.75)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let i = 0; i < 110; i++) {
+      const rx = ((seeded(i + 200) * 1500 + t * 340) % 1420) - 70;
+      const ry = 46 + ((seeded(i + 300) * 200 + t * 430) % 180);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 9, ry + 17); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 16; i++) { const wx = 380 + seeded(i + 400) * 860;
+      ctx.beginPath(); ctx.arc(wx, SURFACE_Y + 2 + Math.sin(t * 5 + i) * 2, 13, Math.PI, 0); ctx.stroke(); }
+  }
   ctx.restore();
 }
 

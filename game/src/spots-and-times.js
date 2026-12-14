@@ -21,6 +21,13 @@ export const PHASES = [
   { id:'dusk',      name:'DUSK',      until:DAY_END + 1, sky:['#7a5a9e','#f2a56b'], water:['#2a6b8c','#0a2e4a'], sun:1.0 },
 ];
 export function phaseAt(minutes) { return PHASES.find(p => minutes < p.until) || PHASES[PHASES.length - 1]; }
+// The afternoon squall (13:00–16:00): rain, a pushing wind, and hungry fish.
+// Casts drift downwind; bites come fast. A visible choice: fish it or wait it out.
+export function weatherAt(minutes) {
+  return (minutes >= 780 && minutes < 960)
+    ? { id:'squall', name:'SQUALL', drift:46, biteMul:0.55 }
+    : { id:'calm', name:'CALM', drift:0, biteMul:1 };
+}
 export function clockText(minutes) {
   const h = Math.floor(minutes / 60), m = Math.floor(minutes % 60);
   return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
@@ -33,9 +40,9 @@ export function biteWeights(spotId, phaseId, baitId) {
   if (phaseId === 'dawn') { mul('perch', 1.7); mul('darter', 1.5); mul('lantern', 0.15); }
   if (phaseId === 'noon') { mul('carp', 1.6); mul('mackerel', 1.3); mul('eel', 0.3); mul('lantern', 0.05); }
   if (phaseId === 'afternoon') { mul('ribbon', 1.5); mul('mackerel', 1.4); }
-  if (phaseId === 'dusk') { mul('eel', 2.4); mul('lantern', 3.2); mul('perch', 0.4); }
+  if (phaseId === 'dusk') { mul('eel', 2.4); mul('lantern', 3.2); mul('perch', 0.4); mul('gullwater', 3.0); }
   if (baitId === 'shrimp') { mul('carp', 1.9); mul('mackerel', 1.8); mul('boot', 0.4); mul('kettle', 0.4); }
-  if (baitId === 'glow') { mul('eel', 2.6); mul('lantern', 3.4); mul('ribbon', 1.5); mul('perch', 0.35); mul('boot', 0.5); }
+  if (baitId === 'glow') { mul('eel', 2.6); mul('lantern', 3.4); mul('ribbon', 1.5); mul('perch', 0.35); mul('boot', 0.5); mul('gullwater', 3.4); }
   if (baitId === 'crumb') { mul('perch', 1.5); mul('darter', 1.3); mul('lantern', 0.1); }
   return w;
 }

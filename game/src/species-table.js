@@ -7,6 +7,8 @@ export const SPECIES = {
   mackerel: { id:'mackerel', name:'Storm Mackerel',   kg:[1.0,2.8],  shellsPerKg:6.5, fight:1.25, surgeEvery:[2.0,3.0], surgeLen:1.2, body:'#4a7fb8', belly:'#dcecf7', fin:'#274d78', len:110, depth:0.45, shape:'mackerel' },
   eel:      { id:'eel',      name:'Dusk Eel',         kg:[1.4,3.8],  shellsPerKg:7.5, fight:1.35, surgeEvery:[2.2,3.2], surgeLen:1.5, body:'#6b4a8f', belly:'#c9aee0', fin:'#432a5e', len:138, depth:0.8,  shape:'eel' },
   lantern:  { id:'lantern',  name:'Trench Lantern',   kg:[2.0,4.6],  shellsPerKg:12, fight:1.6,  surgeEvery:[1.8,2.8], surgeLen:1.6, body:'#2e3a5c', belly:'#7fd8e8', fin:'#182238', len:126, depth:0.92, shape:'lantern', glow:true },
+  // The pier legend: one golden elder under the trench. Rare, huge, day-making.
+  gullwater:{ id:'gullwater',name:'OLD GULLWATER',    kg:[8.0,12.5], shellsPerKg:6.5,fight:1.9,  surgeEvery:[1.6,2.4], surgeLen:1.7, body:'#f2b93c', belly:'#fff0bc', fin:'#c47b16', len:172, depth:0.95, shape:'legend', glow:true, legend:true },
   boot:     { id:'boot',     name:'Old Boot',         kg:[0.8,0.8],  shellsPerKg:1,  fight:0.25, surgeEvery:[9,9],     surgeLen:0.5, body:'#7a5230', belly:'#9c6f42', fin:'#5a3a20', len:66,  depth:0.9,  shape:'boot', junk:true },
   kettle:   { id:'kettle',   name:'Tin Kettle',       kg:[1.1,1.1],  shellsPerKg:1,  fight:0.3,  surgeEvery:[9,9],     surgeLen:0.5, body:'#9aa3ab', belly:'#cfd6db', fin:'#6d767e', len:62,  depth:0.9,  shape:'kettle', junk:true },
 };
@@ -20,7 +22,7 @@ export const SPOT_TABLES = {
   pier:   { perch:34, darter:26, carp:12, boot:8, kettle:5, mackerel:6, ribbon:4 },
   kelp:   { ribbon:30, darter:22, perch:14, carp:16, eel:6, boot:4, mackerel:8 },
   buoy:   { mackerel:34, darter:20, carp:18, ribbon:10, eel:8, kettle:4, perch:6 },
-  trench: { eel:30, lantern:10, carp:14, mackerel:14, ribbon:10, boot:6, kettle:6 },
+  trench: { eel:30, lantern:10, carp:14, mackerel:14, ribbon:10, boot:6, kettle:6, gullwater:2 },
 };
 export function rollSpecies(rng, weights) {
   let total = 0; for (const k in weights) total += weights[k];
@@ -39,11 +41,28 @@ export function weightClass(sp, kg) {
   const f = (kg - sp.kg[0]) / Math.max(0.1, sp.kg[1] - sp.kg[0]);
   return f > 0.82 ? 'TROPHY' : f > 0.55 ? 'LARGE' : f > 0.28 ? 'FAIR' : 'SMALL';
 }
+// Rarity tiers: the pier reads a catch at a glance — colour, stars and a bonus.
+export const RARITY = {
+  COMMON:    { stars:'★',    color:'#cdeffd', bonus:0 },
+  RARE:      { stars:'★★',   color:'#57c7c2', bonus:4 },
+  EPIC:      { stars:'★★★',  color:'#c99aff', bonus:10 },
+  LEGENDARY: { stars:'★★★★', color:'#ffd166', bonus:30 },
+  JUNK:      { stars:'·',    color:'#9aa3ab', bonus:0 },
+};
+export function rarityOf(sp, kg) {
+  if (sp.junk) return 'JUNK';
+  if (sp.legend) return 'LEGENDARY';
+  const cls = weightClass(sp, kg);
+  if ((sp.id === 'lantern' || sp.id === 'eel') && (cls === 'TROPHY' || cls === 'LARGE')) return 'EPIC';
+  if (cls === 'TROPHY' || sp.id === 'lantern' || sp.id === 'eel') return 'RARE';
+  return 'COMMON';
+}
 export function shellsFor(sp, kg, creelBonus, phaseId = '', perfect = false, combo = 0) {
   if (sp.junk) return 1;
   let v = kg * sp.shellsPerKg;
   if (MARKET[phaseId] === sp.id) v *= 1.5;               // market demand
   if (weightClass(sp, kg) === 'TROPHY') v += 6;          // trophy bonus
+  v += RARITY[rarityOf(sp, kg)].bonus;                   // rarity bonus
   if (perfect) v += 3;                                   // perfect strike
   v += Math.min(5, combo);                               // hot-streak combo
   return Math.max(2, Math.round(v) + (creelBonus ? 2 : 0));
